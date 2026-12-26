@@ -8,6 +8,7 @@ import {
     getConversations,
     getConversationId,
     markMessagesAsSeen,
+    getSocketTicket,
 } from "../controllers/socket.controller.js";
 
 const routerSocket = Router();
@@ -25,6 +26,8 @@ routerSocket.post("/send", rateLimit, sendMessage);
 routerSocket.patch("/seen/:conversationId", markMessagesAsSeen);
 routerSocket.get("/convo", getConversations);
 routerSocket.get("/conversation-id", getConversationId);
+// Short-lived ticket the browser hands to the socket service on connect.
+routerSocket.get("/ticket", rateLimit, getSocketTicket);
 
 // Wildcard last.
 routerSocket.get("/:receiverId", getMessages);

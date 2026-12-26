@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
 
+import env from "../env.js";
 import { Message } from "../models/socket.models.js";
 import { User } from "../models/user.models.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -186,6 +188,37 @@ export const getMessages = asyncHandler(async (req, res) => {
             "Messages fetched"
         )
     );
+});
+
+/**
+ * GET /api/v1/socket/ticket  (behind verifyJWT)
+ *
+ * What: hands the browser a tiny signed token (a "ticket") that proves
+ * "this connection belongs to user X". The browser passes it to the socket
+ * service when it connects.
+ *
+ * Why not just use the accessToken cookie? The API and the socket service run
+ * on different hosts in production, and a cookie is only sent back to the
+ * host that set it. The cookie is also httpOnly, so page JavaScript cannot
+ * read it and forward it. So the API (which CAN read the cookie) checks it
+ * and issues a separate ticket the page is allowed to see.
+ *
+ * Why 60 seconds? The ticket is only needed for the moment of connecting.
+ * A short life means a leaked ticket is useless almost at once.
+ * `aud: "socket"` means "this token is only for the socket service", so it
+ * can never be mistaken for an API access token.
+ */
+export const getSocketTicket = asyncHandler(async (req, res) => {
+    if (!env.SOCKET_TICKET_SECRET) {
+        throw new apiError(503, "Realtime service is not configured");
+    }
+
+    const ticket = jwt.sign({ _id: String(req.user._id) }, env.SOCKET_TICKET_SECRET, {
+        expiresIn: "60s",
+        audience: "socket",
+    });
+
+    return res.status(200).json(new apiResponse(200, { ticket }, "Socket ticket"));
 });
 
 export const markMessagesAsSeen = asyncHandler(async (req, res) => {

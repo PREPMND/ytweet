@@ -46,6 +46,12 @@ export const env = {
 
     REDIS_URL: process.env.REDIS_URL,
     ELASTIC_URL: process.env.ELASTIC_URL,
+
+    // Secret shared ONLY with the socket service. It signs short-lived
+    // "socket tickets" (see getSocketTicket). It is deliberately NOT the
+    // access-token secret: if the socket service leaked its secret, an
+    // attacker could forge socket tickets, but never API access tokens.
+    SOCKET_TICKET_SECRET: process.env.SOCKET_TICKET_SECRET,
 };
 
 /** Fail fast on the things the server genuinely cannot run without. */
